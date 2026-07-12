@@ -10,6 +10,8 @@ servers:
 tags:
   - name: health
     description: Health operations
+  - name: approval
+    description: Credit card approval prediction
 paths:
   /healthz:
     get:
@@ -24,6 +26,31 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+  /approval/predict:
+    post:
+      operationId: predictApproval
+      tags: [approval]
+      summary: Predict credit card approval
+      description: Runs the applicant profile through the scoring model and returns a decision.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ApplicantInput"
+      responses:
+        "200":
+          description: Prediction result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApprovalResult"
+        "400":
+          description: Invalid input
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorBody"
 components:
   schemas:
     HealthStatus:
@@ -33,4 +60,130 @@ components:
           type: string
       required:
         - status
-
+    ApiErrorBody:
+      type: object
+      properties:
+        error:
+          type: string
+      required:
+        - error
+    Gender:
+      type: string
+      enum: [male, female]
+    YesNo:
+      type: string
+      enum: [yes, no]
+    EducationLevel:
+      type: string
+      enum:
+        [
+          secondary,
+          higher_education,
+          incomplete_higher,
+          lower_secondary,
+          academic_degree,
+        ]
+    FamilyStatus:
+      type: string
+      enum: [married, single, civil_marriage, separated, widow]
+    IncomeType:
+      type: string
+      enum: [working, commercial_associate, pensioner, state_servant, student]
+    HousingType:
+      type: string
+      enum:
+        [
+          house_or_apartment,
+          with_parents,
+          municipal_apartment,
+          rented_apartment,
+          office_apartment,
+          co_op_apartment,
+        ]
+    RiskLevel:
+      type: string
+      enum: [low, medium, high]
+    Decision:
+      type: string
+      enum: [approved, declined]
+    ApplicantInput:
+      type: object
+      description: Applicant profile submitted for scoring
+      required:
+        - gender
+        - ownCar
+        - ownRealty
+        - annualIncome
+        - education
+        - familyStatus
+        - ageYears
+        - yearsEmployed
+        - emiPaidOff
+        - emiPastDues
+        - incomeType
+        - housingType
+        - familyMembers
+        - numberOfLoans
+      properties:
+        gender:
+          $ref: "#/components/schemas/Gender"
+        ownCar:
+          $ref: "#/components/schemas/YesNo"
+        ownRealty:
+          $ref: "#/components/schemas/YesNo"
+        annualIncome:
+          type: number
+          minimum: 0
+          description: Total annual income
+        education:
+          $ref: "#/components/schemas/EducationLevel"
+        familyStatus:
+          $ref: "#/components/schemas/FamilyStatus"
+        ageYears:
+          type: number
+          minimum: 18
+          maximum: 100
+          description: Applicant age in years
+        yearsEmployed:
+          type: number
+          description: Years employed. Negative or zero indicates unemployed/retired.
+        emiPaidOff:
+          type: integer
+          minimum: 0
+          description: Number of past EMIs/loans fully paid off on time
+        emiPastDues:
+          type: integer
+          minimum: 0
+          description: Number of past-due/delinquent EMI payments
+        incomeType:
+          $ref: "#/components/schemas/IncomeType"
+        housingType:
+          $ref: "#/components/schemas/HousingType"
+        familyMembers:
+          type: integer
+          minimum: 1
+          description: Number of family members
+        numberOfLoans:
+          type: integer
+          minimum: 0
+          description: Number of currently open loans/credit accounts
+    ApprovalResult:
+      type: object
+      required:
+        - decision
+        - score
+        - riskLevel
+        - reasons
+      properties:
+        decision:
+          $ref: "#/components/schemas/Decision"
+        score:
+          type: number
+          description: Approval score from 0-100
+        riskLevel:
+          $ref: "#/components/schemas/RiskLevel"
+        reasons:
+          type: array
+          items:
+            type: string
+          description: Human-readable factors that drove the decision

@@ -1,0 +1,27 @@
+kind = "web"
+previewPath = "/"
+title = "Credit Card Approval"
+version = "1.0.0"
+id = "artifacts/credit-approval"
+router = "path"
+
+[[services]]
+name = "web"
+paths = [ "/" ]
+localPort = 20219
+
+[services.development]
+run = "pnpm --filter @workspace/credit-approval run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/credit-approval", "run", "build" ]
+serve = "static"
+publicDir = "artifacts/credit-approval/dist/public"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "20219"
+BASE_PATH = "/"
